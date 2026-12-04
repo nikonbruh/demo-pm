@@ -89,6 +89,10 @@ th{background:var(--panel);font-weight:700}
 .toc a:hover{color:var(--accent);border-color:var(--accent);text-decoration:none}
 .taskbox{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:30px 0;background:var(--panel)}
 .taskbox small{color:var(--muted);display:block}
+.donebox{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px dashed var(--line);border-radius:14px;padding:16px 18px;margin:30px 0 0}
+.donebox b{display:block}
+.donebox.on{border-style:solid;border-color:#b6e8c9;background:#f1fbf5}
+.tag.done{background:#e5f7ee;color:#1d7a4a}
 .pager{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:34px}
 .pager a{border:1px solid var(--line);border-radius:12px;padding:12px 16px;max-width:48%;color:var(--ink)}
 .pager a:hover{border-color:var(--accent);text-decoration:none}
@@ -188,6 +192,7 @@ textarea{width:100%;min-height:90px;font:inherit;font-size:16px;padding:10px 12p
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<!--YM-->
 </head>
 <body>
 <header class="top">
@@ -208,9 +213,14 @@ const TG='https://t.me/Nikon_Bruh', SITE='https://nikonov28.tilda.ws', BUY=SITE+
 const STATUSES=['Бэклог','В работе','На проверке','Готово'];
 const EPCOL={'PM-5':['#efe9ff','#5b3df5'],'PM-6':['#e3f1ff','#1f6fd1'],'PM-7':['#fff0e0','#b55a00'],'PM-8':['#e5f7ee','#1d7a4a'],'PM-9':['#ffe8f1','#c0306b'],'PM-10':['#eef1f4','#4b5563']};
 const LS='npm-demo-v1';
-let store={status:{},comments:{}};
+let store={status:{},comments:{},done:{}};
 try{const s=localStorage.getItem(LS);if(s)store=Object.assign(store,JSON.parse(s))}catch(e){}
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}};
+store.done=store.done||{};
+// статистика: Яндекс Метрика, цели reachGoal и параметры визита
+const YM=/*YM_ID*/0;
+function track(goal,p){try{if(YM&&window.ym){ym(YM,'reachGoal',goal,p||{});const k=p&&(p.lesson||p.task||p.place);ym(YM,'params',{demo:{[goal]:k?{[k]:1}:1}})}}catch(e){}}
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-goal]');if(a)track(a.dataset.goal,{place:a.dataset.place||''})});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
 const pl=(n,f)=>{const a=n%10,b=n%100;return n+' '+(a===1&&b!==11?f[0]:a>=2&&a<=4&&(b<12||b>14)?f[1]:f[2])};const UR=['урок','урока','уроков'];
@@ -225,7 +235,7 @@ const issueOpen=k=>!!D.tasks[k];
 const epicOf=k=>D.modules.find(m=>m.epic===k);
 const slug=n=>'lesson-'+n.replace('.','-');
 const statusOf=k=>store.status[k]??0;
-$('#pill').textContent=`Открыто ${OPENS.length} урока из ${ALL.length} и ${Object.keys(D.tasks).length} задания из ${D.issues.length}`;
+$('#pill').textContent=`Открыто ${pl(OPENS.length,UR)} из ${ALL.length} и ${pl(Object.keys(D.tasks).length,['задание','задания','заданий'])} из ${D.issues.length}`;
 
 // markdown
 function inl(s){return esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')}
@@ -270,19 +280,20 @@ function bindTree(cur){const q=$('#q');q.addEventListener('input',()=>{$('#tree'
 
 // views
 function viewHome(){
- const cards=OPENS.map(l=>{const o=D.open[l.n];return `<a class="lcard" href="#${slug(l.n)}"><small>${esc(l.mod.title)}</small><b>${l.n}. ${esc(l.title)}</b><div class="tags"><span class="tag ok">Видео ${o.dur}</span><span class="tag">Конспект</span>${o.task?`<span class="tag">Задание ${o.task}</span>`:''}</div></a>`}).join('');
+ const cards=OPENS.map(l=>{const o=D.open[l.n];return `<a class="lcard" href="#${slug(l.n)}"><small>${esc(l.mod.title)}</small><b>${l.n}. ${esc(l.title)}</b><div class="tags">${store.done[l.n]?'<span class="tag done">Пройден</span>':''}${o.video?`<span class="tag ok">Видео ${o.dur}</span>`:''}<span class="tag">Конспект</span>${o.task?`<span class="tag">Задание ${o.task}</span>`:''}</div></a>`}).join('');
+ const doneN=OPENS.filter(l=>store.done[l.n]).length;
  const mods=D.modules.map(m=>{const op=m.lessons.filter(l=>D.open[l.n]).length;return `<div class="mod"><b>${esc(m.title)}</b><span class="note">${pl(m.lessons.length,UR)}${m.practice?' и практикум':''}, в демо открыт ${op}</span><div class="bar"><i style="width:${Math.round(op/m.lessons.length*100)}%"></i></div></div>`}).join('');
  shell(docsSide(''),`<div>
  <div class="crumbs">Учебник PM</div>
  <div class="hero"><div><h1>Демо-доступ к курсу Project Manager в IT</h1>
- <p>Здесь открыты ${OPENS.length} урока: видео, полный конспект из учебника и задание на доске, как у учеников курса. Остальные уроки и задания видны, но откроются после покупки</p>
+ <p>Здесь открыты ${pl(OPENS.length,UR)}: видео, полный конспект из учебника и задание на доске, как у учеников курса. Остальные уроки и задания видны, но откроются после покупки</p>
  <div class="row" style="justify-content:flex-start"><a class="btn primary" href="#${slug(OPENS[0].n)}">Начать с урока ${OPENS[0].n}</a><a class="btn" href="#board">Открыть доску задач</a></div></div>
  <div class="steps">
   <div class="step"><i>1</i><div><b>Смотришь урок</b><span>Видео и конспект лежат в учебнике, как документация в настоящей компании</span></div></div>
   <div class="step"><i>2</i><div><b>Берешь задачу на доске</b><span>Задания живут на доске учебного проекта, их двигаешь по статусам, как в команде</span></div></div>
   <div class="step"><i>3</i><div><b>Сдаешь на проверку</b><span>Ссылку на результат оставляешь в комментарии к задаче, на тарифах с поддержкой я проверяю каждое задание</span></div></div>
  </div></div>
- <h2 class="h2">Открытые уроки</h2><p class="sub">Из разных модулей, чтобы было видно весь путь от старта проекта до оценки задач</p>
+ <h2 class="h2">Открытые уроки</h2><p class="sub">По одному уроку из каждого модуля, чтобы было видно весь путь от старта проекта до коммуникаций в команде${doneN?`. Пройдено ${doneN} из ${OPENS.length}`:''}</p>
  <div class="cards">${cards}</div>
  <h2 class="h2">Что внутри курса</h2><p class="sub">Весь курс это один сквозной проект: запуск MVP маркетплейса</p>
  <div class="mods">${mods}</div></div>`,'wide');
@@ -295,22 +306,40 @@ function viewLesson(n){
  const toc=[];const body=md(o.md,toc);
  const idx=OPENS.findIndex(x=>x.n===n),prev=OPENS[idx-1],next=OPENS[idx+1];
  const nextReal=ALL[ALL.indexOf(l)+1];
- const video=canEmbed?`<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${o.video}?rel=0" title="Видеоурок ${l.n}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`
+ const video=!o.video?'':canEmbed?`<div class="video"><iframe id="yt" src="https://www.youtube-nocookie.com/embed/${o.video}?rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" title="Видеоурок ${l.n}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`
   :`<div class="video"><div class="vcard"><a class="play" href="https://youtu.be/${o.video}" aria-label="Смотреть видеоурок"><svg width="30" height="34" viewBox="0 0 30 34"><path d="M2 2l26 15L2 32z" fill="#14102b"/></svg></a><b>Видеоурок ${l.n} · ${o.dur}</b><span>Видео откроется на YouTube <a href="https://youtu.be/${o.video}">youtu.be/${o.video}</a></span></div></div>`;
  const task=o.task?`<div class="taskbox"><div><small>Задание к уроку</small><b>${o.task} · ${esc(D.issues.find(i=>i.key===o.task).title)}</b></div><a class="btn primary" href="#issue-${o.task.toLowerCase()}">Открыть задачу</a></div>`
   :`<div class="taskbox"><div><small>Задание к уроку</small><b>К этому уроку нет отдельной задачи на доске</b></div><a class="btn" href="#board">Посмотреть доску</a></div>`;
  shell(docsSide(n),`<article class="doc">
  <div class="crumbs"><a href="#home">Учебник PM</a> / ${esc(l.mod.title)}</div>
  <h1>${l.n}. ${esc(l.title)}</h1>
- <div class="meta"><span>Автор: Иван Никонов</span><span>Обновлено ${o.updated}</span><span>Видео ${o.dur}</span></div>
- ${video}${body}${task}
+ <div class="meta"><span>Автор: Иван Никонов</span><span>Обновлено ${o.updated}</span>${o.video?`<span>Видео ${o.dur}</span>`:'<span>Текстовый урок</span>'}</div>
+ ${video}${body}<div class="donebox" id="donebox"></div>${task}
  <div class="pager">${prev?`<a href="#${slug(prev.n)}"><small>Предыдущий открытый урок</small>${prev.n}. ${esc(prev.title)}</a>`:'<span></span>'}${next?`<a href="#${slug(next.n)}" style="text-align:right"><small>Следующий открытый урок</small>${next.n}. ${esc(next.title)}</a>`:(nextReal?`<a href="#${slug(nextReal.n)}" style="text-align:right"><small>Дальше по программе, закрыт</small>${nextReal.n}. ${esc(nextReal.title)}</a>`:'')}</div>
  </article><aside class="toc"><b>На этой странице</b>${toc.map(([id,t])=>`<a href="#${slug(n)}" data-to="${id}">${esc(t)}</a>`).join('')}</aside>`);
  bindTree(n);
+ track('lesson_open',{lesson:n});
+ doneBox(n);
+ const db=$('#donebox');if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){io.disconnect();track('lesson_read',{lesson:n})}});io.observe(db)}
+ if(canEmbed&&o.video)ytTrack(n);
  document.querySelectorAll('.toc a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();document.getElementById(a.dataset.to).scrollIntoView({behavior:'smooth'})}));
  window.scrollTo(0,0);}
 
+function doneBox(n){const el=$('#donebox');if(!el)return;const d=!!store.done[n];el.classList.toggle('on',d);
+ el.innerHTML=`<div><b>${d?'Урок пройден':'Дочитал до конца?'}</b><span class="note">${d?'Отметка сохранена в этом браузере':'Отметь урок, чтобы видеть свой прогресс по демо'}</span></div><button class="btn ${d?'':'primary'}" id="doneBtn">${d?'Снять отметку':'Отметить урок пройденным'}</button>`;
+ $('#doneBtn').addEventListener('click',()=>{if(store.done[n]){delete store.done[n]}else{store.done[n]=Date.now();track('lesson_done',{lesson:n});
+  const all=OPENS.every(l=>store.done[l.n]);if(all){track('all_done');toast('Все открытые уроки пройдены. Остальные '+pl(ALL.length-OPENS.length,UR)+' ждут на курсе')}else toast('Урок отмечен. Пройдено '+OPENS.filter(l=>store.done[l.n]).length+' из '+OPENS.length)}
+  save();doneBox(n)})}
+
+// видео: старт, половина, почти до конца
+let ytReady=null,ytTimer;
+function ytApi(){if(ytReady)return ytReady;ytReady=new Promise(res=>{if(window.YT&&YT.Player)return res();const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{if(prev)prev();res()};const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';document.head.appendChild(sc)});return ytReady}
+function ytTrack(n){clearInterval(ytTimer);const el=$('#yt');if(!el)return;const sent={};
+ ytApi().then(()=>{if(!document.body.contains(el))return;let pl0;try{pl0=new YT.Player(el,{events:{onStateChange:e=>{if(e.data===1&&!sent.s){sent.s=1;track('video_start',{lesson:n})}}}})}catch(e){return}
+  ytTimer=setInterval(()=>{if(!document.body.contains(el)){clearInterval(ytTimer);return}try{const d=pl0.getDuration(),t=pl0.getCurrentTime();if(d>0){const r=t/d;if(r>=.5&&!sent.h){sent.h=1;track('video_half',{lesson:n})}if(r>=.9&&!sent.e){sent.e=1;track('video_end',{lesson:n})}}}catch(e){}},5000)})}
+
 function viewLocked(mod,title,cur){
+ track('locked_open',{lesson:cur});
  const openHere=mod.lessons.filter(l=>D.open[l.n]);
  shell(docsSide(cur),`<article class="doc">
  <div class="crumbs"><a href="#home">Учебник PM</a> / ${esc(mod.title)}</div>
@@ -319,7 +348,7 @@ function viewLocked(mod,title,cur){
  <div class="lockwall"><div class="ghost"><div style="aspect-ratio:16/9;height:auto;border-radius:14px"></div>${'<div style="width:92%"></div><div></div><div style="width:76%"></div><div style="width:84%"></div><div style="width:60%"></div>'.repeat(3)}</div>
  <div class="lockcard"><div class="big">${LOCK.replace('class="ico"','width="26" height="26"')}</div><h2 style="margin:0 0 4px;font-size:22px">Этот урок открыт на курсе</h2>
  <p>${openHere.length?`В этом модуле в демо можно пройти урок ${openHere.map(l=>`<a href="#${slug(l.n)}">${l.n}</a>`).join(', ')}`:'В демо открыты уроки '+OPENS.map(l=>`<a href="#${slug(l.n)}">${l.n}</a>`).join(', ')}. Весь учебник и задания открываются на курсе. Если сомневаешься, подойдет ли он тебе, запишись на бесплатный созвон на 15 минут</p>
- <div class="row"><a class="btn primary" href="${BUY}">Купить доступ за 20 000 ₽</a><a class="btn" href="${CALL}">Записаться на созвон</a></div></div></div></article>`,'wide');
+ <div class="row"><a class="btn primary" href="${BUY}" data-goal="buy_click" data-place="locked_lesson">Купить доступ за 20 000 ₽</a><a class="btn" href="${CALL}" data-goal="call_click" data-place="locked_lesson">Записаться на созвон</a></div></div></div></article>`,'wide');
  bindTree(cur);window.scrollTo(0,0)}
 
 // board
@@ -350,6 +379,7 @@ function viewBoard(mode){
   col.addEventListener('dragleave',()=>col.classList.remove('over'));
   col.addEventListener('drop',e=>{e.preventDefault();col.classList.remove('over');const k=e.dataTransfer.getData('text/plain');if(issueOpen(k))setStatus(k,+col.dataset.st,mode)})});}
 function setStatus(k,s,mode){store.status[k]=s;save();
+ track('task_status',{task:k,status:STATUSES[s]});const g=['task_backlog','task_inwork','task_review','task_done'][s];if(s)track(g,{task:k});
  const msg=['Задача вернулась в бэклог','Задача в работе. Сделай задание и оставь ссылку в комментарии','На тарифах с поддержкой в этот момент я проверяю задание и отвечаю в комментариях','Готово. На тарифах с поддержкой задача закрывается после моей проверки'][s];toast(msg);
  if(mode)viewBoard(mode)}
 
@@ -364,15 +394,16 @@ function ctaModal(){openModal(`<div class="dmain"><div class="buy">
  <div class="price">20 000 ₽</div>
  <ul class="incl"><li>Вся программа курса в записи: ${pl(ALL.length,UR)} в 6 модулях</li><li>Практические задания и материалы сквозного проекта</li><li>Общий чат учеников</li><li>Доступ к обновлениям программы</li></ul>
  <p class="note">Если в первые 7 дней поймешь, что курс не подходит, верну деньги</p>
- <div class="row" style="justify-content:flex-start"><a class="cta" href="${BUY}" style="text-decoration:none">Купить за 20 000 ₽</a><a class="btn" href="${CALL}">Записаться на бесплатный созвон</a></div>
- <p class="note" style="margin-top:14px">Нужна проверка заданий, разбор резюме и тренировочные собеседования: тарифы «С поддержкой» и «Менторство» <a href="${BUY}">на сайте курса</a></p></div></div>`,true)}
+ <div class="row" style="justify-content:flex-start"><a class="cta" href="${BUY}" style="text-decoration:none" data-goal="buy_click" data-place="modal">Купить за 20 000 ₽</a><a class="btn" href="${CALL}" data-goal="call_click" data-place="modal">Записаться на бесплатный созвон</a></div>
+ <p class="note" style="margin-top:14px">Нужна проверка заданий, разбор резюме и тренировочные собеседования: тарифы «С поддержкой» и «Менторство» <a href="${BUY}" data-goal="tariffs_click" data-place="modal">на сайте курса</a></p></div></div>`,true)}
 function openIssue(k){
  const i=D.issues.find(x=>x.key===k);if(!i)return;
  const m=epicOf(i.epic);
  if(!issueOpen(k)){openModal(`<div class="dmain"><div class="crumbs">${esc(m.title)} / ${k}</div><h2 style="margin:0 0 10px;font-size:24px">${esc(i.title)}</h2>
   <div class="lockwall"><div class="ghost">${'<div style="width:90%"></div><div></div><div style="width:70%"></div>'.repeat(3)}</div>
-  <div class="lockcard" style="inset:10px 0 auto"><div class="big">${LOCK.replace('class="ico"','width="26" height="26"')}</div><b>Задание доступно на курсе</b><p>В демо открыты задачи ${Object.keys(D.tasks).map(t=>`<a href="#issue-${t.toLowerCase()}">${t}</a>`).join(', ')}</p><div class="row"><a class="btn primary" href="${BUY}">Купить доступ за 20 000 ₽</a><a class="btn" href="${CALL}">Записаться на созвон</a></div></div></div><div style="height:230px"></div></div>`,true);return}
+  <div class="lockcard" style="inset:10px 0 auto"><div class="big">${LOCK.replace('class="ico"','width="26" height="26"')}</div><b>Задание доступно на курсе</b><p>В демо открыты задачи ${Object.keys(D.tasks).map(t=>`<a href="#issue-${t.toLowerCase()}">${t}</a>`).join(', ')}</p><div class="row"><a class="btn primary" href="${BUY}" data-goal="buy_click" data-place="locked_task">Купить доступ за 20 000 ₽</a><a class="btn" href="${CALL}" data-goal="call_click" data-place="locked_task">Записаться на созвон</a></div></div></div><div style="height:230px"></div></div>`,true);track('task_locked',{task:k});return}
  const t=D.tasks[k],les=ALL.find(l=>l.n===t.lesson),s=statusOf(k);
+ if(!openIssue.re)track('task_open',{task:k});openIssue.re=false;
  const coms=(store.comments[k]||[]).map(c=>`<div class="com"><small>Ты · ${esc(c.at)}</small><div>${esc(c.text).replace(/\n/g,'<br>')}</div></div>`).join('');
  openModal(`<div class="dgrid"><div class="dmain doc">
   <div class="crumbs">${esc(m.title)} / ${k}</div><h2 style="margin:0 0 14px;font-size:26px">${esc(i.title)}</h2>
@@ -383,7 +414,7 @@ function openIssue(k){
   <dl style="margin-top:18px"><dt>Исполнитель</dt><dd style="margin:0">Ты</dd><dt>Автор</dt><dd style="margin:0">Иван Никонов</dd><dt>Приоритет</dt><dd style="margin:0">Medium</dd><dt>Эпик</dt><dd style="margin:0">${epTag(i.epic)}</dd><dt>Урок</dt><dd style="margin:0"><a href="#${slug(les.n)}">${les.n}. ${esc(les.title)}</a></dd></dl>
  </aside></div>`);
  $('#ss').addEventListener('change',e=>{setStatus(k,+e.target.value,null);rerenderBoardBehind()});
- $('#cf').addEventListener('submit',e=>{e.preventDefault();const v=$('#ct').value.trim();if(!v)return;(store.comments[k]=store.comments[k]||[]).push({text:v,at:new Date().toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})});save();openIssue(k);toast('Комментарий сохранен в этом браузере')});
+ $('#cf').addEventListener('submit',e=>{e.preventDefault();const v=$('#ct').value.trim();if(!v)return;(store.comments[k]=store.comments[k]||[]).push({text:v,at:new Date().toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})});save();track('task_comment',{task:k});openIssue.re=true;openIssue(k);toast('Комментарий сохранен в этом браузере')});
  dlg.querySelectorAll('a[href^="#lesson-"]').forEach(a=>a.addEventListener('click',()=>ov.classList.remove('show')));}
 function rerenderBoardBehind(){const h=location.hash.slice(1);if(h==='list')viewBoard('list');else if(h==='board'||h.startsWith('issue-'))viewBoard('board')}
 
@@ -396,13 +427,13 @@ function route(){
  $('#tabDocs').classList.toggle('on',docs);$('#tabBoard').classList.toggle('on',!docs);
  $('#menuBtn').style.visibility=docs?'visible':'hidden';
  if(!h.startsWith('issue-'))ov.classList.remove('show');
- if(h==='board'||h==='list')return viewBoard(h);
+ if(h==='board'||h==='list'){track('board_open',{place:h});return viewBoard(h)}
  if(h.startsWith('issue-')){viewBoard('board');return openIssue(h.slice(6).toUpperCase())}
  if(h.startsWith('lesson-'))return viewLesson(h.slice(7).replace('-','.'));
  if(h.startsWith('practice-')){const m=D.modules.find(x=>x.key===h.slice(9));if(m)return viewLocked(m,m.practice,m.key)}
  viewHome()}
 window.addEventListener('hashchange',route);
-$('#ctaTop').addEventListener('click',ctaModal);
+$('#ctaTop').addEventListener('click',()=>{track('cta_open',{place:'header'});ctaModal()});
 $('#menuBtn').addEventListener('click',()=>{const s=$('#side');if(s)s.classList.toggle('open')});
 route();
 }

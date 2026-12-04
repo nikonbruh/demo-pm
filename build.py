@@ -83,9 +83,11 @@ MODULES = [
 
 OPEN = {
     "1.5": {"video": "bxfdxy3_w7A", "dur": "21:36", "updated": "2 августа 2026", "task": "PM-12"},
+    "2.3": {"video": "N8YGlm0kPu0", "dur": "20:23", "updated": "6 августа 2026", "task": None},
     "3.4": {"video": "hB2z6p2WWZA", "dur": "15:18", "updated": "8 августа 2026", "task": "PM-17"},
     "4.4": {"video": "H1dhNEY4_Ng", "dur": "12:43", "updated": "30 августа 2026", "task": None},
     "5.4": {"video": "1c-rDCmYyEo", "dur": "14:28", "updated": "29 ноября 2026", "task": "PM-32"},
+    "6.1": {"video": None, "dur": None, "updated": "7 августа 2026", "task": "PM-27"},
 }
 
 ISSUES = [
@@ -126,7 +128,10 @@ ISSUES = [
     ("PM-29", "PM-10", "6.6-8. План действий при конфликте и отставании"),
 ]
 
-ISSUE_LESSON = {"PM-12": "1.5", "PM-17": "3.4", "PM-32": "5.4"}
+ISSUE_LESSON = {"PM-12": "1.5", "PM-17": "3.4", "PM-32": "5.4", "PM-27": "6.1"}
+
+# Яндекс Метрика: номер счетчика, 0 = статистика выключена
+YM_ID = 0
 
 tasks = {}
 for block in (C / "tasks.md").read_text(encoding="utf-8").split("@@")[1:]:
@@ -152,6 +157,15 @@ html = (ROOT / "template.html").read_text(encoding="utf-8")
 payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
 out = html.replace("/*DATA*/null", payload)
 assert out != html
+YM = ""
+if YM_ID:
+    YM = ("<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};"
+          "m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}"
+          "k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})"
+          "(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');"
+          f"ym({YM_ID},'init',{{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true,trackHash:true}});</script>"
+          f'<noscript><div><img src="https://mc.yandex.ru/watch/{YM_ID}" style="position:absolute;left:-9999px" alt=""></div></noscript>')
+out = out.replace("<!--YM-->", YM).replace("/*YM_ID*/0", str(YM_ID))
 (ROOT / "index.html").write_text(out, encoding="utf-8")
 lessons = sum(len(m[3]) for m in MODULES)
 print("lessons", lessons, "issues", len(ISSUES), "bytes", len(out.encode()))
