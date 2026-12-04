@@ -131,7 +131,7 @@ ISSUES = [
 ISSUE_LESSON = {"PM-12": "1.5", "PM-17": "3.4", "PM-32": "5.4", "PM-27": "6.1"}
 
 # Яндекс Метрика: номер счетчика, 0 = статистика выключена
-YM_ID = 0
+YM_ID = 114881809
 
 tasks = {}
 for block in (C / "tasks.md").read_text(encoding="utf-8").split("@@")[1:]:

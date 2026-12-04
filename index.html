@@ -192,7 +192,7 @@ textarea{width:100%;min-height:90px;font:inherit;font-size:16px;padding:10px 12p
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-
+<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');ym(114881809,'init',{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true,trackHash:true});</script><noscript><div><img src="https://mc.yandex.ru/watch/114881809" style="position:absolute;left:-9999px" alt=""></div></noscript>
 </head>
 <body>
 <header class="top">
@@ -218,7 +218,7 @@ try{const s=localStorage.getItem(LS);if(s)store=Object.assign(store,JSON.parse(s
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}};
 store.done=store.done||{};
 // статистика: Яндекс Метрика, цели reachGoal и параметры визита
-const YM=0;
+const YM=114881809;
 function track(goal,p){try{if(YM&&window.ym){ym(YM,'reachGoal',goal,p||{});const k=p&&(p.lesson||p.task||p.place);ym(YM,'params',{demo:{[goal]:k?{[k]:1}:1}})}}catch(e){}}
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-goal]');if(a)track(a.dataset.goal,{place:a.dataset.place||''})});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
